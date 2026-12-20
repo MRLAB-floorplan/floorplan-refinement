@@ -8,9 +8,11 @@ function toggleMoreWorks() {
     if (dropdown.classList.contains('show')) {
         dropdown.classList.remove('show');
         button.classList.remove('active');
+        button.setAttribute('aria-expanded','false');
     } else {
         dropdown.classList.add('show');
         button.classList.add('active');
+        button.setAttribute('aria-expanded','true');
     }
 }
 
@@ -23,6 +25,7 @@ document.addEventListener('click', function(event) {
     if (container && !container.contains(event.target)) {
         dropdown.classList.remove('show');
         button.classList.remove('active');
+        button.setAttribute('aria-expanded','false');
     }
 });
 
@@ -33,43 +36,36 @@ document.addEventListener('keydown', function(event) {
         const button = document.querySelector('.more-works-btn');
         dropdown.classList.remove('show');
         button.classList.remove('active');
+        button.setAttribute('aria-expanded','false');
     }
 });
 
 // Copy BibTeX to clipboard
-function copyBibTeX() {
+async function copyBibTeX() {
     const bibtexElement = document.getElementById('bibtex-code');
     const button = document.querySelector('.copy-bibtex-btn');
     const copyText = button.querySelector('.copy-text');
-    
-    if (bibtexElement) {
-        navigator.clipboard.writeText(bibtexElement.textContent).then(function() {
-            // Success feedback
-            button.classList.add('copied');
-            copyText.textContent = 'Cop';
-            
-            setTimeout(function() {
-                button.classList.remove('copied');
-                copyText.textContent = 'Copy';
-            }, 2000);
-        }).catch(function(err) {
-            console.error('Failed to copy: ', err);
-            // Fallback for older browsers
-            const textArea = document.createElement('textarea');
-            textArea.value = bibtexElement.textContent;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-            
-            button.classList.add('copied');
-            copyText.textContent = 'Cop';
-            setTimeout(function() {
-                button.classList.remove('copied');
-                copyText.textContent = 'Copy';
-            }, 2000);
-        });
+    const value = bibtexElement.textContent.trim();
+    let copied = false;
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(value); copied = true;
+        }
+    } catch (_) {}
+    if (!copied) {
+        const area = document.createElement('textarea');
+        area.value = value; document.body.appendChild(area); area.select();
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        area.remove();
     }
+    if (!copied) {
+        const range = document.createRange(); range.selectNodeContents(bibtexElement);
+        const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+        copyText.textContent = 'Selected (copy manually)';
+    } else {
+        button.classList.add('copied'); copyText.textContent = 'Copied!';
+    }
+    setTimeout(() => { button.classList.remove('copied'); copyText.textContent='Copy'; }, 2000);
 }
 
 // Scroll to top functionality
@@ -119,7 +115,7 @@ function setupVideoCarouselAutoplay() {
     });
 }
 
-$(document).ready(function() {
+document.addEventListener('DOMContentLoaded', function() {
     // Check for click events on the navbar burger icon
 
     var options = {
@@ -127,14 +123,14 @@ $(document).ready(function() {
 		slidesToShow: 1,
 		loop: true,
 		infinite: true,
-		autoplay: true,
+		autoplay: false,
 		autoplaySpeed: 5000,
     }
 
 	// Initialize all div with carousel class
-    var carousels = bulmaCarousel.attach('.carousel', options);
+    if (window.bulmaCarousel) bulmaCarousel.attach('.carousel', options);
 	
-    bulmaSlider.attach();
+    if (window.bulmaSlider) bulmaSlider.attach();
     
     // Setup video autoplay for carousel
     setupVideoCarouselAutoplay();
